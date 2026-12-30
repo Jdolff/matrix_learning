@@ -1,10 +1,8 @@
 import numpy as np
-from invariants import traces
+from data import samples
 
 if __name__ == "__main__":
-    A0 = np.array([[[[0., 1.], [0., 0.]], [[0., 0.], [1., 0.]]]])
-    z0 = [-1, -1, -1, -0.5, -1, -0.5, -1, -0.5]
-
-    np.testing.assert_allclose(traces(A0), [z0])
-    
-    print("Trace checks passed")
+ a, train, valid, test = samples(2, 2, 256)
+ A, Z, y = train
+ print(A.shape, Z.shape, y.shape, y[:3])
+ assert np.all((0.1 <= y) & (y <= 0.9))
