@@ -38,3 +38,34 @@ if __name__ == "__main__":
  net = MatrixNet(m=2, H=2)
  assert net(U).squeeze(-1).shape == labels.shape
  print("C", tuple(U.shape), sum(p.numel() for p in net.parameters()))
+
+from targets import values
+def transformed(test, a, seed):
+ A, Z, y = test
+ B, _, n, _ = A.shape
+ rng = np.random.default_rng(seed)
+ P = np.stack([np.eye(n)[rng.permutation(n)] for _ in range(B)])
+ Q, R = np.linalg.qr(rng.normal(size=(B, n, n)))
+ signs = np.where(R.diagonal(axis1=1, axis2=2) < 0, -1., 1.)
+ out = {}
+ for kind, G in [("perm", P), ("orth", Q * signs[:, None, :])]:
+ g = G[:, None, :, :]
+ Ag = g @ A @ g.swapaxes(-1, -2)
+ Zg = traces(Ag)
+ np.testing.assert_allclose(Zg, Z, rtol=0, atol=1e-10)
+ np.testing.assert_allclose(values(Zg, a), y, rtol=0, atol=1e-10)
+ out[kind] = (Ag, Zg, y)
+ return out
+
+@torch.no_grad()
+def predict(net, data, name):
+ U, _ = tensors(data, name)
+ return net(U).squeeze(-1).numpy()
+def changes(net, name, base, moved):
+ scores = {}
+ for kind, data in moved.items():
+ diff = np.abs(predict(net, data, name) - base)
+ scores[kind] = float(diff.mean())
+ if name in ("B", "C"):
+ assert diff.max() < 1e-5
+ return scores
