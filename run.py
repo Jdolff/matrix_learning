@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import pandas as pd
 import torch
@@ -51,8 +52,9 @@ if __name__ == "__main__":
     rows, curves = compare(tr, va, te, moved, c.init, c.batch, c.names)
     df = pd.DataFrame(rows).assign(t=c.t, sigma=c.sigma)
     print(df.to_string(index=False))
-    df.to_csv("pilot.csv", index=False)
-    np.save("pilot_a.npy", a)
+    os.makedirs("results", exist_ok=True)
+    df.to_csv("results/pilot.csv", index=False)
+    np.save("results/pilot_a.npy", a)
     for name, hist in curves.items():
         h = pd.DataFrame(hist, columns=["step", "train", "valid"])
-        h.to_csv(f"history_{name}.csv", index=False)
+        h.to_csv(f"results/history_{name}.csv", index=False)
