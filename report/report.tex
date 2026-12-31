@@ -6,7 +6,8 @@
 \graphicspath{{../}}
 \begin{document}
 \begin{center}{\large\bfseries Symmetry in Machine Learning: Stage 1 Report}\\[2pt]
-Jo\~ao Rodolfo Berger Andrade\end{center}
+Jo\~ao Rodolfo Berger Andrade\\[1pt]
+{\small Advisor: Artem Lopatin}\end{center}
 
 \q{Setup.} The targets are polynomials that are affine in the scaled traces of $m$ matrices of size $n\times n$, so they are invariant under simultaneous orthogonal conjugation. Model A is an MLP on the matrix entries, model B is an MLP on the invariant traces, and model C learns combinations of the matrices. I tested three sizes $(n,m)$, three noise levels $\sigma$, three training sizes $N$, ten targets and three initializations, which gives 2{,}430 fits of 1{,}000 Adam updates (Figure~2). Errors are averaged over initializations first, leaving ten paired values per setting. The relative error is the test MSE divided by the MSE of the constant predictor.
 

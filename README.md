@@ -1,8 +1,11 @@
 # Symmetry in Machine Learning
 
-Can a neural network learn from less data when the symmetry of the problem is
-built into it? This undergraduate research project at the University of Campinas
-(Unicamp, Brazil) tests that question on functions of matrices.
+This project compares three neural networks on functions of matrices that stay the same
+under orthogonal changes of basis. One network ignores this symmetry and two have it built
+in. I measured how many training examples each one needs.
+
+Undergraduate research at the University of Campinas (Unicamp, Brazil), advised by
+Artem Lopatin.
 
 **📄 [Read the report (PDF)](report/report.pdf)**
 
