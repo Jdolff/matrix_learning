@@ -1,25 +1,28 @@
 import torch
 from torch import nn
 
+
 def mlp(d):
-    # nn.Sequential: A saida de um vira a entrada de outro
+    # nn.Sequential feeds the output of each layer into the next one
     return nn.Sequential(nn.Linear(d, 64), nn.ReLU(),
-    nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 1))
+                         nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 1))
+
 
 def tensors(data, name):
     A, Z, y = data
 
-    # Formata os inputs de acordo com o modelo
+    # Select the input format for each model
     U = {"A": 2 * A.reshape(len(A), -1) - 1, "B": Z, "C": A}[name]
 
-    # Tensor e o array do Pytorch
+    # Convert the NumPy arrays to single-precision tensors
     return tuple(torch.as_tensor(x, dtype=torch.float32) for x in (U, y))
+
 
 class MatrixNet(nn.Module):
     def __init__(self, m, H):
         super().__init__()
 
-        # nn.Parameter indica que o parametro e treinavel
+        # nn.Parameter marks these matrices as trainable
         self.U = nn.Parameter(torch.randn(H, m) / m**0.5)
         self.W = nn.Parameter(torch.randn(H, m) / m**0.5)
 
@@ -35,7 +38,7 @@ class MatrixNet(nn.Module):
 
         t = A.diagonal(dim1=-2, dim2=-1).mean(dim=-1)
 
-        # Concatenate
+        # Traces and squared norms are the inputs of the output layer
         x = torch.cat([t, pool(self.U, S), pool(self.W, L)], dim=1)
 
         return self.out(x)

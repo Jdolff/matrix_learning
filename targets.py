@@ -1,6 +1,7 @@
 import numpy as np
 
-# Draws the m(m+2) weights
+
+# Draw the m(m + 2) coefficients of the target polynomial
 def draw_target(m, seed):
     rng = np.random.default_rng(seed)
     a = rng.normal(size=m * (m + 2))
@@ -10,6 +11,7 @@ def draw_target(m, seed):
 
     return a
 
-# Constructs the invariant polynomial with the Z tuple and the weights
+
+# Evaluate the invariant polynomial from the scaled traces Z and the coefficients a
 def values(Z, a):
     return 0.5 + 0.4 * (Z @ a) / np.abs(a).sum()

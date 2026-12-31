@@ -3,6 +3,7 @@ import torch
 from models import MatrixNet
 from data import samples
 
+
 def symmetric(b, m):
     i, j = np.triu_indices(m)
     M = np.zeros((m, m))
@@ -10,7 +11,8 @@ def symmetric(b, m):
 
     return M + M.T
 
-# @torch.no_grad() avisa ao PyTorch que os pesos nao serao treinados
+
+# The weights are set by hand here, so PyTorch does not need to track gradients
 @torch.no_grad()
 def exact_net(a, m):
     b = 0.8 * a / np.abs(a).sum()
@@ -22,7 +24,7 @@ def exact_net(a, m):
     net = MatrixNet(m, m).double()
     net.U.copy_(torch.from_numpy(U.T))
     net.W.copy_(torch.from_numpy(W.T))
-    
+
     w = np.concatenate([b[:m], r, q])
     net.out.weight.copy_(torch.from_numpy(w[None, :]))
     net.out.bias.fill_(0.5 - b.sum() / 2)

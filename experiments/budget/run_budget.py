@@ -1,5 +1,5 @@
-# Repete o piloto com 10.000 updates. Usa o training.py desta pasta.
-# Rodar na pasta principal: python experiments/budget/run_budget.py
+# Repeat the pilot with 10,000 updates, using the training.py in this folder.
+# Run from the main folder: python experiments/budget/run_budget.py
 import sys
 from pathlib import Path
 

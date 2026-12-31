@@ -1,5 +1,7 @@
 from copy import deepcopy
 import torch
+
+
 def fit(net, train, valid, batch_seed):
     X, y = train
     Xv, yv = valid
@@ -23,5 +25,5 @@ def fit(net, train, valid, batch_seed):
             if va < best:
                 best, at, state = va, step, deepcopy(net.state_dict())
     net.load_state_dict(state)
-    
+
     return net.eval(), at, history

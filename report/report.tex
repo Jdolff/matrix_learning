@@ -1,0 +1,51 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern,amsmath,graphicx,booktabs,microtype}
+\usepackage[margin=2cm,top=1.5cm,bottom=1.5cm]{geometry}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4.5pt}\setlength{\textfloatsep}{8pt}
+\newcommand{\q}[1]{\textbf{#1}\ }
+\graphicspath{{../}}
+\begin{document}
+\begin{center}{\large\bfseries Symmetry in Machine Learning: Stage 1 Report}\\[2pt]
+Jo\~ao Rodolfo Berger Andrade\end{center}
+
+\q{Setup.} The targets are polynomials that are affine in the scaled traces of $m$ matrices of size $n\times n$, so they are invariant under simultaneous orthogonal conjugation. Model A is an MLP on the matrix entries, model B is an MLP on the invariant traces, and model C learns combinations of the matrices. I tested three sizes $(n,m)$, three noise levels $\sigma$, three training sizes $N$, ten targets and three initializations, which gives 2{,}430 fits of 1{,}000 Adam updates (Figure~2). Errors are averaged over initializations first, leaving ten paired values per setting. The relative error is the test MSE divided by the MSE of the constant predictor.
+
+\q{(a) B against A.} B had a lower error than A on all ten targets in 26 of the 27 settings. The exception was $(2,2)$ with $\sigma=0.05$ and $N=64$, where B won on seven. For $(2,2)$ both networks have 4{,}801 parameters, and B still won 87 of 90 comparisons, so the advantage does not require a difference in network size. It did not come from the input scale in the pilot either: mapping the entries read by A to $[-1,1]$ raised its relative error from 0.0367 to 0.1115.
+
+\q{(b) Training size.} The table gives the smallest tested $N$ with mean relative error at most $0.1$. A dash means that the model missed the threshold at every tested size (Figure~3).
+\begin{center}\small\begin{tabular}{lccccccccc}\toprule
+& \multicolumn{3}{c}{$(n,m)=(2,2)$} & \multicolumn{3}{c}{$(3,2)$} & \multicolumn{3}{c}{$(3,3)$}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+$\sigma$ & 0 & 0.01 & 0.05 & 0 & 0.01 & 0.05 & 0 & 0.01 & 0.05\\\midrule
+A & 256 & 256 & 1024 & 1024 & 1024 & -- & -- & -- & --\\
+B & 64 & 64 & 1024 & 64 & 64 & 1024 & 256 & 256 & --\\
+C & -- & -- & -- & -- & -- & -- & -- & -- & --\\\bottomrule\end{tabular}\end{center}
+For $\sigma\le 0.01$, A needed 4 times as many training labels as B for $(2,2)$ and 16 times as many for $(3,2)$. Every model also used 256 validation labels for selection. Counting them, the ratios fall to $512/320=1.6$ and $1280/320=4$.
+
+\q{(c) Invariance.} For A, the permutation error decreased with $N$ in every setting (Figure~4). The orthogonal error decreased with $N$ when there was no noise, but not consistently with noise: for $(3,3)$ and $\sigma=0.05$ it was $0.103$, $0.085$ and $0.105$ (Figure~5). Orthogonal conjugation can move a tuple outside the sampling cube, where A saw no data. B had zero error because it receives the same traces before and after conjugation. The errors of C were about $10^{-8}$, which is rounding. B and C are therefore invariant by construction, and C stays invariant even though its predictions are inaccurate.
+
+\q{(d) Dimension, noise and model C.} With $N=64$ and no noise, the mean of $E_A-E_B$ grew from $2.9\times10^{-4}$ for $(2,2)$ to $1.2\times10^{-3}$ for $(3,2)$ and $1.6\times10^{-3}$ for $(3,3)$. It was larger at $\sigma=0.05$ than without noise in every setting, and it decreased with $N$. The difference $E_B-E_C$ was negative on every target, close to $-0.010$, $-0.007$ and $-0.005$ for the three sizes, and changed little with noise. C did not approach B within 1{,}000 updates: its mean relative error stayed between 4.8 and 8.7, worse than the constant predictor.
+
+\q{Training budget.} C selected the last update in at least 26 of its 30 fits in every setting, which suggests that it was still improving (Figure~1 shows the pilot). I repeated the pilot ($n=m=2$, $N=256$, $\sigma=0$, one target, one initialization) with 10{,}000 updates for all models.
+\begin{center}\small\begin{tabular}{lccc}\toprule
+& Relative error, 1{,}000 updates & Relative error, 10{,}000 updates & Selected update\\\midrule
+A & 0.0367 & 0.0192 & 9375\\ B & 0.0051 & 0.0009 & 9975\\ C & 0.4229 & 0.0047 & 6300\\\bottomrule\end{tabular}\end{center}
+C then overtook A but not B. Since C can represent these targets exactly, its error at 1{,}000 updates in this pilot came largely from slow optimization.
+
+\q{Conclusion.} For this family of polynomials, giving the network invariant traces reduced both the error and the number of labels needed. These targets are affine in the inputs of B, which favors B, so the results may not extend to other invariant functions. Sizes along the same curve share observations and are not independent.
+\clearpage
+\begin{figure}[p]\centering\includegraphics[width=\linewidth]{figures/pilot_loss.pdf}
+\caption{Training and validation MSE of the pilot ($n=m=2$, $N=256$, $\sigma=0$). The star marks the update with the lowest validation error. Selection used 256 additional validation labels.}\end{figure}
+\begin{figure}[p]\centering\setlength{\tabcolsep}{2pt}\begin{tabular}{ccc}\includegraphics[width=.32\linewidth]{{figures/mse_2_2_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/mse_2_2_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/mse_2_2_0.05}.pdf}\\
+\includegraphics[width=.32\linewidth]{{figures/mse_3_2_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/mse_3_2_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/mse_3_2_0.05}.pdf}\\
+\includegraphics[width=.32\linewidth]{{figures/mse_3_3_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/mse_3_3_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/mse_3_3_0.05}.pdf}\end{tabular}\caption{Mean test MSE against $N$. Rows show $(n,m)=(2,2),(3,2),(3,3)$ and columns show $\sigma=0,\,0.01,\,0.05$. Lines are means over ten targets, and bands span the 25th to 75th percentiles across targets. Model selection used 256 additional validation labels, which are not counted in $N$.}\end{figure}
+\begin{figure}[p]\centering\setlength{\tabcolsep}{2pt}\begin{tabular}{ccc}\includegraphics[width=.32\linewidth]{{figures/ratio_2_2_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/ratio_2_2_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/ratio_2_2_0.05}.pdf}\\
+\includegraphics[width=.32\linewidth]{{figures/ratio_3_2_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/ratio_3_2_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/ratio_3_2_0.05}.pdf}\\
+\includegraphics[width=.32\linewidth]{{figures/ratio_3_3_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/ratio_3_3_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/ratio_3_3_0.05}.pdf}\end{tabular}\caption{Mean relative error against $N$. Rows show $(n,m)=(2,2),(3,2),(3,3)$ and columns show $\sigma=0,\,0.01,\,0.05$. Lines are means over ten targets, and bands span the 25th to 75th percentiles across targets. Model selection used 256 additional validation labels, which are not counted in $N$.}\end{figure}
+\begin{figure}[p]\centering\setlength{\tabcolsep}{2pt}\begin{tabular}{ccc}\includegraphics[width=.32\linewidth]{{figures/perm_2_2_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/perm_2_2_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/perm_2_2_0.05}.pdf}\\
+\includegraphics[width=.32\linewidth]{{figures/perm_3_2_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/perm_3_2_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/perm_3_2_0.05}.pdf}\\
+\includegraphics[width=.32\linewidth]{{figures/perm_3_3_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/perm_3_3_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/perm_3_3_0.05}.pdf}\end{tabular}\caption{Mean permutation invariance error against $N$. B is exactly zero and C is close to zero. Rows show $(n,m)=(2,2),(3,2),(3,3)$ and columns show $\sigma=0,\,0.01,\,0.05$. Lines are means over ten targets, and bands span the 25th to 75th percentiles across targets. Model selection used 256 additional validation labels, which are not counted in $N$.}\end{figure}
+\begin{figure}[p]\centering\setlength{\tabcolsep}{2pt}\begin{tabular}{ccc}\includegraphics[width=.32\linewidth]{{figures/orth_2_2_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/orth_2_2_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/orth_2_2_0.05}.pdf}\\
+\includegraphics[width=.32\linewidth]{{figures/orth_3_2_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/orth_3_2_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/orth_3_2_0.05}.pdf}\\
+\includegraphics[width=.32\linewidth]{{figures/orth_3_3_0.0}.pdf} & \includegraphics[width=.32\linewidth]{{figures/orth_3_3_0.01}.pdf} & \includegraphics[width=.32\linewidth]{{figures/orth_3_3_0.05}.pdf}\end{tabular}\caption{Mean orthogonal invariance error against $N$. B is exactly zero and C is close to zero. Rows show $(n,m)=(2,2),(3,2),(3,3)$ and columns show $\sigma=0,\,0.01,\,0.05$. Lines are means over ten targets, and bands span the 25th to 75th percentiles across targets. Model selection used 256 additional validation labels, which are not counted in $N$.}\end{figure}
+\end{document}

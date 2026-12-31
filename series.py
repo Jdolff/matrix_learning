@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 import torch
 
+
 def trial(n, m, t, sigma):
     a, pool, va, te = samples(n, m, 1024, t, sigma)
     os.makedirs("targets", exist_ok=True)
@@ -28,7 +29,7 @@ if __name__ == "__main__":
     for n, m in pairs:
         for sigma in levels:
             for t in range(10):
-                # Adicionei o print para acompanhar o codigo enquanto roda
+                # Show progress during the long run
                 print(n, m, sigma, t, flush=True)
                 rows.extend(trial(n, m, t, sigma))
     os.makedirs("results", exist_ok=True)

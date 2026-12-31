@@ -8,14 +8,15 @@ from models import MatrixNet, mlp, tensors
 from tests import transformed, predict, changes
 from training import fit
 
-# Lembrar de usar names = "AB" no primeiro teste e "ABC" no segundo
+
+# Train each model on the same data and return one result row and one history per model
 def compare(train, valid, test, moved, init=11, batch=12, names="ABC"):
     A, Z, y = train
     m, n = A.shape[1:3]
 
-    # test = [A, Z, y]
+    # Clean test labels
     y0 = test[2]
-    
+
     E0 = np.mean((y.mean() - y0)**2)
     rows, curves = [], {}
     for name in names:
