@@ -9,11 +9,15 @@
 Jo\~ao Rodolfo Berger Andrade\\[1pt]
 {\small Advisor: Artem Lopatin}\end{center}
 
-\q{Setup.} The targets are polynomials that are affine in the scaled traces of $m$ matrices of size $n\times n$, so they are invariant under simultaneous orthogonal conjugation. Model A is an MLP on the matrix entries, model B is an MLP on the invariant traces, and model C learns combinations of the matrices. I tested three sizes $(n,m)$, three noise levels $\sigma$, three training sizes $N$, ten targets and three initializations, which gives 2{,}430 fits of 1{,}000 Adam updates (Figure~2). Errors are averaged over initializations first, leaving ten paired values per setting. The relative error is the test MSE divided by the MSE of the constant predictor.
+\q{Goal.} I wanted to check whether models that already know the symmetry of a problem learn more efficiently. To do that, I trained neural networks on functions that do not change when the inputs are transformed. Each input is a tuple of $m$ matrices of size $n\times n$, and the transformation is the same orthogonal conjugation applied to all of them. The main question is: how many training examples does each model need to be ``good enough''? Here that means an error of at most 10\% of the error of a model that always predicts the mean.
 
-\q{(a) B against A.} B had a lower error than A on all ten targets in 26 of the 27 settings. The exception was $(2,2)$ with $\sigma=0.05$ and $N=64$, where B won on seven. For $(2,2)$ both networks have 4{,}801 parameters, and B still won 87 of 90 comparisons, so the advantage does not require a difference in network size. It did not come from the input scale in the pilot either: mapping the entries read by A to $[-1,1]$ raised its relative error from 0.0367 to 0.1115.
+\q{Models.} I worked with 3 models. Model A receives the matrix entries and tries to approximate the function from them. Model B receives the traces, which are invariant and are also how the target function is written. Model C receives the matrices, learns how to mix them through their symmetric and antisymmetric parts and measures the size of these mixtures. In other words, it only uses measurements that do not change with the transformation.
 
-\q{(b) Training size.} The table gives the smallest tested $N$ with mean relative error at most $0.1$. A dash means that the model missed the threshold at every tested size (Figure~3).
+\q{Training.} Each model was trained individually. They start with random weights and go through 1{,}000 Adam updates, with 256 validation examples to choose the weights. I used $(n,m)=(2,2),(3,2),(3,3)$, noise $\sigma=0,\,0.01,\,0.05$ and $N=64,\,256,\,1024$ training examples. Each case has 10 functions and 3 initializations, 2{,}430 fits in total. The relative error is the test MSE divided by the MSE of the constant model. I averaged the 3 initializations first, so each case has 10 values.
+
+\q{(a) Did B beat A?} B beat A on all 10 functions in 26 of the 27 cases (Figure~2). The exception was $(2,2)$ with $\sigma=0.05$ and $N=64$, where B won 7 out of 10 times. This is not because B is a bigger network: for $(2,2)$ both have 4{,}801 parameters, and B still won 87 of 90 times. I also tried rescaling the input of A to $[-1,1]$ in the pilot, but its relative error got worse, from 0.0367 to 0.1115.
+
+\q{(b) How many examples?} The table shows the smallest $N$ I tested with mean relative error of at most 0.1 (Figure~3). A dash means that no $N$ was enough.
 \begin{center}\small\begin{tabular}{lccccccccc}\toprule
 & \multicolumn{3}{c}{$(n,m)=(2,2)$} & \multicolumn{3}{c}{$(3,2)$} & \multicolumn{3}{c}{$(3,3)$}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
@@ -21,19 +25,19 @@ $\sigma$ & 0 & 0.01 & 0.05 & 0 & 0.01 & 0.05 & 0 & 0.01 & 0.05\\\midrule
 A & 256 & 256 & 1024 & 1024 & 1024 & -- & -- & -- & --\\
 B & 64 & 64 & 1024 & 64 & 64 & 1024 & 256 & 256 & --\\
 C & -- & -- & -- & -- & -- & -- & -- & -- & --\\\bottomrule\end{tabular}\end{center}
-For $\sigma\le 0.01$, A needed 4 times as many training labels as B for $(2,2)$ and 16 times as many for $(3,2)$. Every model also used 256 validation labels for selection. Counting them, the ratios fall to $512/320=1.6$ and $1280/320=4$.
+In no case did A need fewer examples than B. With $\sigma\le0.01$, A needed 4 times as many as B for $(2,2)$ and 16 times as many for $(3,2)$. But both also used 256 validation examples. Counting them, it drops to $512/320=1.6$ and $1280/320=4$ times.
 
-\q{(c) Invariance.} For A, the permutation error decreased with $N$ in every setting (Figure~4). The orthogonal error decreased with $N$ when there was no noise, but not consistently with noise: for $(3,3)$ and $\sigma=0.05$ it was $0.103$, $0.085$ and $0.105$ (Figure~5). Orthogonal conjugation can move a tuple outside the sampling cube, where A saw no data. B had zero error because it receives the same traces before and after conjugation. The errors of C were about $10^{-8}$, which is rounding. B and C are therefore invariant by construction, and C stays invariant even though its predictions are inaccurate.
+\q{(c) Are they invariant?} B and C are, even when they are wrong. The change in B is exactly 0, and in C it is about $10^{-8}$, which is just rounding. A has to learn the symmetry from the examples. With permutations, its error always went down with more examples (Figure~4). With orthogonal matrices it went down without noise, but not always with noise: for $(3,3)$ and $\sigma=0.05$ it was 0.103, 0.085 and 0.105 (Figure~5). One reason may be that these matrices can take the entries out of $[0,1]$, where A never saw any data.
 
-\q{(d) Dimension, noise and model C.} With $N=64$ and no noise, the mean of $E_A-E_B$ grew from $2.9\times10^{-4}$ for $(2,2)$ to $1.2\times10^{-3}$ for $(3,2)$ and $1.6\times10^{-3}$ for $(3,3)$. It was larger at $\sigma=0.05$ than without noise in every setting, and it decreased with $N$. The difference $E_B-E_C$ was negative on every target, close to $-0.010$, $-0.007$ and $-0.005$ for the three sizes, and changed little with noise. C did not approach B within 1{,}000 updates: its mean relative error stayed between 4.8 and 8.7, worse than the constant predictor.
+\q{(d) Size, noise and model C.} With $N=64$ and no noise, the advantage of B over A in MSE grew with the size: 0.0003, 0.0012 and 0.0016. It was also larger with $\sigma=0.05$ than without noise, and it got smaller with more examples. What is interesting is that C, even though it is invariant, could not beat A. On average, it was wrong by more than the constant model, with a relative error between 4.8 and 8.7. The gap between B and C was about 0.010, 0.007 and 0.005 in MSE, and noise barely changed it. So invariance does not always guarantee accuracy. But what happens if we give C more training time?
 
-\q{Training budget.} C selected the last update in at least 26 of its 30 fits in every setting, which suggests that it was still improving (Figure~1 shows the pilot). I repeated the pilot ($n=m=2$, $N=256$, $\sigma=0$, one target, one initialization) with 10{,}000 updates for all models.
+\q{More training time.} Looking into C, I saw that it almost always chose the last update as the best one (Figure~1 shows this for the pilot). So I suspected that it was still learning, and I repeated the pilot with 10{,}000 updates for the 3 models.
 \begin{center}\small\begin{tabular}{lccc}\toprule
 & Relative error, 1{,}000 updates & Relative error, 10{,}000 updates & Selected update\\\midrule
 A & 0.0367 & 0.0192 & 9375\\ B & 0.0051 & 0.0009 & 9975\\ C & 0.4229 & 0.0047 & 6300\\\bottomrule\end{tabular}\end{center}
-C then overtook A but not B. Since C can represent these targets exactly, its error at 1{,}000 updates in this pilot came largely from slow optimization.
+With more time, C beat A, but not B. This was only one function and one initialization, so I can't say that it always happens.
 
-\q{Conclusion.} For this family of polynomials, giving the network invariant traces reduced both the error and the number of labels needed. These targets are affine in the inputs of B, which favors B, so the results may not extend to other invariant functions. Sizes along the same curve share observations and are not independent.
+\q{Conclusion.} For these functions, giving the traces to the model made it learn with fewer examples and less error. But the functions are made of the same traces that B receives, which helps B, so this may not be true for other invariant functions.
 \clearpage
 \begin{figure}[p]\centering\includegraphics[width=\linewidth]{figures/pilot_loss.pdf}
 \caption{Training and validation MSE of the pilot ($n=m=2$, $N=256$, $\sigma=0$). The star marks the update with the lowest validation error. Selection used 256 additional validation labels.}\end{figure}
